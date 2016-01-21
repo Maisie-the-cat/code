@@ -1,8 +1,8 @@
 {
     "name": "python",
     "displayName": "Python",
-    "description": "Python Auto complete",
-    "version": "0.0.1",
+    "description": "Python debugging, auto complete, go to definition, peek definition, signature view, rename symbol, etc",
+    "version": "0.0.3",
     "publisher": "donjayamanne",
     "license": "SEE LICENSE IN LICENSE or README.MD",
     "homepage": "https://github.com/DonJayamanne/pythonVSCode/blob/master/README.md",
@@ -22,19 +22,65 @@
         "vscode": "^0.10.1"
     },
     "categories": [
-        "Languages"
+        "Languages",
+        "Debuggers"
     ],
     "activationEvents": [
         "onLanguage:python"
     ],
-    "main": "./out/src/extension",
-    "contributes": {        
+    "main": "./out/client/extension",
+    "contributes": {
+        "debuggers": [
+            {
+                "type": "python",
+                "label": "Python",
+                "enableBreakpointsFor": {
+                    "languageIds": [
+                        "python"
+                    ]
+                },
+                "program": "./out/client/debugger/main.js",
+                "runtime": "node",
+                "configurationAttributes": {
+                    "launch": {
+                        "required": [
+                            "program"
+                        ],
+                        "properties": {
+                            "program": {
+                                "type": "string",
+                                "description": "Workspace relative path to a text file.",
+                                "default": "__init__.py"
+                            },
+                            "stopOnEntry": {
+                                "type": "boolean",
+                                "description": "Automatically stop after launch.",
+                                "default": true
+                            }
+                        }
+                    }
+                },
+                "initialConfigurations": [
+                    {
+                        "name": "Python",
+                        "type": "python",
+                        "request": "launch",
+                        "program": "__init__.py",
+                        "stopOnEntry": true
+                    }
+                ]
+            }
+        ]
     },
     "scripts": {
         "vscode:prepublish": "node ./node_modules/vscode/bin/compile",
-        "compile": "node ./node_modules/vscode/bin/compile -watch -p ./"
+        "compile": "node ./node_modules/vscode/bin/compile  -watch -p ./ && installServerIntoExtension ./out ./src/server/package.json ./src/server/tsconfig.json"
     },
     "dependencies": {
+        "vscode-debugadapter": "^1.0.1",
+        "vscode-debugprotocol": "^1.0.1",
+        "vscode-languageserver": "^1.1.0",
+        "vscode-languageclient": "^1.1.0"
     },
     "devDependencies": {
         "typescript": "^1.6.2",
