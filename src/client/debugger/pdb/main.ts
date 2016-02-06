@@ -129,7 +129,6 @@ class PythonDebugSession extends DebugSession {
     private launchResponse: DebugProtocol.LaunchResponse;
     protected launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchRequestArguments): void {
         this._sourceFile = args.program;
-        //this._sourceLines = readFileSync(this._sourceFile).toString().split('\n');
  
         if (args.stopOnEntry) {
             this.launchResponse = response;
@@ -146,7 +145,7 @@ class PythonDebugSession extends DebugSession {
         }
         var programArgs = Array.isArray(args.args) ? args.args : [];
 
-        this.pdbRunner = new PdbRunner(this._sourceFile, this, null, programArgs, pythonPath, args.stopOnEntry);
+        this.pdbRunner = new PdbRunner(this._sourceFile, this, programArgs, pythonPath, args.stopOnEntry);
 
         this.pdbRunner.pdbLoaded.then(() => {
             this.sendResponse(this.launchResponse);

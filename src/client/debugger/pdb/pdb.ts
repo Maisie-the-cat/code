@@ -11,7 +11,6 @@ import * as fs from 'fs';
 import * as child_process from 'child_process';
 import * as StringDecoder from 'string_decoder';
 import {DebugSession, InitializedEvent, TerminatedEvent, StoppedEvent, OutputEvent, Thread, StackFrame, Scope, Source, Handles} from 'vscode-debugadapter';
-import * as settings from './../common/configSettings';
 
 function ignoreEmpty(line) {
     return line.trim() !== "" && line.trim() !== "(Pdb)" && line.trim() !== "\n" && line.trim() !== "\r" && line.trim() !== "\r\n";
@@ -40,14 +39,12 @@ export class PdbRunner {
     private pythonProc: child_process.ChildProcess;//pty.Terminal;
     private _sourceFile: string;
     private debugSession: DebugSession;
-    private settings: settings.IPythonSettings;
     private debugArgs: string[];
     private pythonPath: string;
     private stopOnEntry: boolean;
-    public constructor(sourceFile: string, debugSession: DebugSession, settings: settings.IPythonSettings, args: string[], pythonPath: string, stopOnEntry?: boolean) {
+    public constructor(sourceFile: string, debugSession: DebugSession, args: string[], pythonPath: string, stopOnEntry?: boolean) {
         this._sourceFile = sourceFile;
         this.debugSession = debugSession;
-        this.settings = settings;
         this.debugArgs = args;
         this.pythonPath = pythonPath;
         this.stopOnEntry = stopOnEntry === true;

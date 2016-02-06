@@ -155,14 +155,6 @@ export class CommandRunner {
             return;
         }
 
-        // var lastCmd = this.executingCommands[this.executingCommands.length - 1];
-        // var isPrompt = lastLine === lastCmd.prompt;
-
-        // if (isPrompt) {
-        //     this.outputBuffer = "";
-        //     this.pythonProc.stdin.write(lastCmd.promptResponse + "\n");
-        //     return;
-        // }
         if (isEndOfLine) {
             var lastCmd = this.executingCommands[this.executingCommands.length - 1];            
             //Remove (Pdb) prompt
