@@ -1,4 +1,8 @@
-"use string";
+'use strict';
+
+//Will be deleted, left for debugging and testing against old code
+// import {DebugSession} from 'vscode-debugadapter';
+// import {PythonDebugSession} from './BaseDebugger';
 
 import {Variable, DebugSession, InitializedEvent, TerminatedEvent, StoppedEvent, OutputEvent, Thread, StackFrame, Scope, Source, Handles} from 'vscode-debugadapter';
 import {ThreadEvent} from 'vscode-debugadapter';
@@ -14,6 +18,7 @@ import * as net from 'net';
 import {PythonProcess} from './PythonProcess';
 import {FrameKind, IPythonProcess, IPythonThread, IPythonModule, IPythonEvaluationResult, IPythonStackFrame, IDebugServer} from './Common/Contracts';
 import {IPythonBreakpoint, PythonBreakpointConditionKind, PythonBreakpointPassCountKind, IPythonException, PythonEvaluationResultReprKind, enum_EXCEPTION_STATE} from './Common/Contracts';
+import {WaitForPortToOpen} from './Common/OnPortOpenedHandler';
 
 const CHILD_ENUMEARATION_TIMEOUT = 5000;
  
@@ -27,6 +32,18 @@ export interface LaunchRequestArguments {
     stopOnEntry?: boolean;
     args: string[];
     pythonPath: string;
+}
+
+export interface LaunchDjangoRequestArguments extends LaunchRequestArguments {
+    /** An absolute path to the program to debug. */
+    program: string;
+    /** Automatically stop target after launch. If not specified, target does not stop. */
+    stopOnEntry?: boolean;
+    args: string[];
+    pythonPath: string;
+    port: number;
+    noreload: boolean;
+    settings?: string;
 }
 
 interface IDebugVariable {
@@ -53,13 +70,14 @@ class PythonDebugSession extends DebugSession {
 
     protected initializeRequest(response: DebugProtocol.InitializeResponse, args: DebugProtocol.InitializeRequestArguments): void {
         this.sendResponse(response);
-
-        // now we are ready to accept breakpoints -> fire the initialized event to give UI a chance to set breakpoints
-        this.sendEvent(new InitializedEvent());
+        // 
+        //         // now we are ready to accept breakpoints -> fire the initialized event to give UI a chance to set breakpoints
+        //         this.sendEvent(new InitializedEvent());
     }
     private startedHandlingMessages: Boolean;
     private pythonProcess: PythonProcess;
     private debugSocketServer: net.Server;
+    private isDjango: boolean;
     private startDebugServer(): Promise<IDebugServer> {
         return new Promise<IDebugServer>((resolve, reject) => {
             var that = this;
@@ -173,9 +191,26 @@ class PythonDebugSession extends DebugSession {
     private onPythonModuleLoaded(module: IPythonModule) {
     }
     private onPythonProcessLoaded(pyThread: IPythonThread) {
+        // WaitForPortToOpen(5002, 60000).then(() => {
+        //     this.sendResponse(this.entryResponse);
+        //     this.sendEvent(new StoppedEvent("entry", pyThread.Id));
+        //     this.debuggerLoadedPromiseResolve();
+        // }, error=> {
+        //     this.sendErrorResponse(this.entryResponse, 2000, error);
+        //     this.sendEvent(new OutputEvent(error, "stderr"));
+        // });
+        // return;
         this.sendResponse(this.entryResponse);
         this.sendEvent(new StoppedEvent("entry", pyThread.Id));
-        this.debuggerLoadedPromiseResolve();
+        
+        //Wait for the port to open before loading breakpoints
+        WaitForPortToOpen(5002, 60000).then(() => {
+            this.debuggerLoadedPromiseResolve();    
+            // now we are ready to accept breakpoints -> fire the initialized event to give UI a chance to set breakpoints
+            this.sendEvent(new InitializedEvent());
+        }, error=> {
+            this.sendEvent(new OutputEvent(error, "stderr"));
+        });
     }
     private onDebuggerOutput(pyThread: IPythonThread, output: string) {
         this.sendEvent(new OutputEvent(output));
@@ -202,12 +237,17 @@ class PythonDebugSession extends DebugSession {
         this.startDebugServer().then(dbgServer => {
             dbgServer.port
             var vsDebugOptions = "RedirectOutput";
+            vsDebugOptions = "WaitOnAbnormalExit, WaitOnNormalExit, RedirectOutput, DjangoDebugging";
+             
             //GUID is hardcoded for now, will have to be fixed 
             var currentFileName = module.filename;
             var ptVSToolsFilePath = path.join(path.dirname(currentFileName), "..", "..", "..", "..", "pythonFiles", "PythonTools", "visualstudio_py_launcher.py");// ""; //C:\Users\djayamanne\.vscode\extensions\pythonVSCode\pythonFiles\PythonTools
+            ptVSToolsFilePath = "C:\\Program Files (x86)\\Microsoft Visual Studio 14.0\\Common7\\IDE\\Extensions\\Microsoft\\Python Tools for Visual Studio\\2.2\\visualstudio_py_launcher.py";
             var programArgs = Array.isArray(args.args) && args.args.length > 0 ? args.args.join(" ") : "";
-
-            var commandLine = `${pythonPath} \"${ptVSToolsFilePath}\" \"${fileDir}" ${dbgServer.port} 34806ad9-833a-4524-8cd6-18ca4aa74f14 \"${vsDebugOptions}\" ${fileNameWithoutPath} ${programArgs}`;
+            programArgs = "runserver --noreload --settings DjangoWebProject1.settings 5002";
+            // var commandLine = `${pythonPath} \"${ptVSToolsFilePath}\" \"${fileDir}" ${dbgServer.port} 34806ad9-833a-4524-8cd6-18ca4aa74f14 \"${vsDebugOptions}\" ${fileNameWithoutPath} ${programArgs}`;
+            var commandLine = `\"${pythonPath}\" \"${ptVSToolsFilePath}\" \"${fileDir}" ${dbgServer.port} 34806ad9-833a-4524-8cd6-18ca4aa74f14 \"${vsDebugOptions}\" \"${args.program}\" ${programArgs}`;
+            console.log(commandLine);
             that.pyProc = child_process.exec(commandLine, { cwd: fileDir }, (error, stdout, stderr) => {
                 if (that.startedHandlingMessages) {
                     return;
@@ -273,6 +313,13 @@ class PythonDebugSession extends DebugSession {
                         breakpoints.push({ verified: false, line: line });
                         resolve();
                     });
+
+                    if (breakpoint.IsDjangoBreakpoint) {
+                        this.registeredBreakpoints.set(breakpoint.Id, breakpoint);
+                        breakpoints.push({ verified: true, line: line });
+                        registeredBks.push(breakpoint);
+                        resolve();
+                    }
                 });
             });
 
