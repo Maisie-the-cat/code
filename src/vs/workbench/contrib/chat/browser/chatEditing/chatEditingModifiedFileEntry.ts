@@ -28,13 +28,12 @@ import { editorSelectionBackground } from '../../../../../platform/theme/common/
 import { IUndoRedoService } from '../../../../../platform/undoRedo/common/undoRedo.js';
 import { SaveReason } from '../../../../common/editor.js';
 import { IResolvedTextFileEditorModel, stringToSnapshot } from '../../../../services/textfile/common/textfiles.js';
-import { IChatAgentResult } from '../../common/chatAgents.js';
-import { ChatEditKind, IModifiedFileEntry, WorkingSetEntryState } from '../../common/chatEditingService.js';
+import { ChatEditKind, IModifiedEntryTelemetryInfo, IModifiedTextFileEntry, ITextSnapshotEntry, WorkingSetEntryState } from '../../common/chatEditingService.js';
 import { IChatService } from '../../common/chatService.js';
 import { ChatEditingSnapshotTextModelContentProvider, ChatEditingTextModelContentProvider } from './chatEditingTextModelContentProviders.js';
 
-export class ChatEditingModifiedFileEntry extends Disposable implements IModifiedFileEntry {
-
+export class ChatEditingModifiedFileEntry extends Disposable implements IModifiedTextFileEntry {
+	public readonly kind = 'text';
 	public static readonly scheme = 'modified-file-entry';
 	private static lastEntryId = 0;
 	public readonly entryId = `${ChatEditingModifiedFileEntry.scheme}::${++ChatEditingModifiedFileEntry.lastEntryId}`;
@@ -179,9 +178,10 @@ export class ChatEditingModifiedFileEntry extends Disposable implements IModifie
 		this._telemetryInfo = telemetryInfo;
 	}
 
-	createSnapshot(requestId: string | undefined): ISnapshotEntry {
+	createSnapshot(requestId: string | undefined): ITextSnapshotEntry {
 		this._isFirstEditAfterStartOrSnapshot = true;
 		return {
+			kind: 'text',
 			resource: this.modifiedURI,
 			languageId: this.modifiedModel.getLanguageId(),
 			snapshotUri: ChatEditingSnapshotTextModelContentProvider.getSnapshotFileURI(requestId, this.modifiedURI.path),
@@ -193,7 +193,7 @@ export class ChatEditingModifiedFileEntry extends Disposable implements IModifie
 		};
 	}
 
-	restoreFromSnapshot(snapshot: ISnapshotEntry) {
+	restoreFromSnapshot(snapshot: ITextSnapshotEntry) {
 		this._stateObs.set(snapshot.state, undefined);
 		this.docSnapshot.setValue(snapshot.original);
 		this._setDocValue(snapshot.current);
@@ -424,23 +424,4 @@ export class ChatEditingModifiedFileEntry extends Disposable implements IModifie
 			result: this._telemetryInfo.result
 		});
 	}
-}
-
-export interface IModifiedEntryTelemetryInfo {
-	agentId: string | undefined;
-	command: string | undefined;
-	sessionId: string;
-	requestId: string;
-	result: IChatAgentResult | undefined;
-}
-
-export interface ISnapshotEntry {
-	readonly resource: URI;
-	readonly languageId: string;
-	readonly snapshotUri: URI;
-	readonly original: string;
-	readonly current: string;
-	readonly originalToCurrentEdit: OffsetEdit;
-	readonly state: WorkingSetEntryState;
-	telemetryInfo: IModifiedEntryTelemetryInfo;
 }
