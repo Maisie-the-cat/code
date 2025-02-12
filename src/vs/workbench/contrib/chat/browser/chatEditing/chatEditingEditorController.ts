@@ -20,7 +20,7 @@ import { ModelDecorationOptions } from '../../../../../editor/common/model/textM
 import { InlineDecoration, InlineDecorationType } from '../../../../../editor/common/viewModel.js';
 import { localize } from '../../../../../nls.js';
 import { IContextKey, IContextKeyService, RawContextKey } from '../../../../../platform/contextkey/common/contextkey.js';
-import { ChatEditingSessionState, IChatEditingService, IModifiedFileEntry, WorkingSetEntryState } from '../../common/chatEditingService.js';
+import { ChatEditingSessionState, IChatEditingService, IModifiedTextFileEntry, WorkingSetEntryState } from '../../common/chatEditingService.js';
 import { Event } from '../../../../../base/common/event.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { MenuId } from '../../../../../platform/actions/common/actions.js';
@@ -43,13 +43,14 @@ import { TextEditorSelectionRevealType } from '../../../../../platform/editor/co
 import { AccessibleDiffViewer, IAccessibleDiffViewerModel } from '../../../../../editor/browser/widget/diffEditor/components/accessibleDiffViewer.js';
 import { LineRange } from '../../../../../editor/common/core/lineRange.js';
 import { IModelService } from '../../../../../editor/common/services/model.js';
+import { IChatEditorController } from './chatEditingBaseEditorController.js';
 
 export const ctxIsGlobalEditingSession = new RawContextKey<boolean>('chat.isGlobalEditingSession', undefined, localize('chat.ctxEditSessionIsGlobal', "The current editor is part of the global edit session"));
 export const ctxHasEditorModification = new RawContextKey<boolean>('chat.hasEditorModifications', undefined, localize('chat.hasEditorModifications', "The current editor contains chat modifications"));
 export const ctxHasRequestInProgress = new RawContextKey<boolean>('chat.ctxHasRequestInProgress', false, localize('chat.ctxHasRequestInProgress', "The current editor shows a file from an edit session which is still in progress"));
 export const ctxReviewModeEnabled = new RawContextKey<boolean>('chat.ctxReviewModeEnabled', true, localize('chat.ctxReviewModeEnabled', "Review mode for chat changes is enabled"));
 
-export class ChatEditorController extends Disposable implements IEditorContribution {
+export class ChatEditorController extends Disposable implements IEditorContribution, IChatEditorController {
 
 	public static readonly ID = 'editor.contrib.chatEditorController';
 
@@ -128,7 +129,7 @@ export class ChatEditorController extends Disposable implements IEditorContribut
 				const chatModel = chatService.getSession(session.chatSessionId);
 
 				if (idx >= 0 && chatModel) {
-					return { session, chatModel, entry: entries[idx], entries, idx };
+					return { session, chatModel, entry: entries[idx] as IModifiedTextFileEntry, entries, idx };
 				}
 			}
 
@@ -351,7 +352,7 @@ export class ChatEditorController extends Disposable implements IEditorContribut
 		this._scrollLock = false;
 	}
 
-	private _updateDiffRendering(entry: IModifiedFileEntry, diff: IDocumentDiff, reviewMode: boolean): void {
+	private _updateDiffRendering(entry: IModifiedTextFileEntry, diff: IDocumentDiff, reviewMode: boolean): void {
 
 		const originalModel = entry.originalModel;
 
@@ -680,9 +681,9 @@ export class ChatEditorController extends Disposable implements IEditorContribut
 			return;
 		}
 
-		let entry: IModifiedFileEntry | undefined;
+		let entry: IModifiedTextFileEntry | undefined;
 		for (const session of this._chatEditingService.editingSessionsObs.get()) {
-			entry = session.getEntry(this._editor.getModel().uri);
+			entry = session.getEntry(this._editor.getModel().uri) as IModifiedTextFileEntry;
 			if (entry) {
 				break;
 			}
@@ -757,7 +758,7 @@ export class ChatEditorController extends Disposable implements IEditorContribut
 	}
 }
 
-class DiffHunkWidget implements IOverlayWidget {
+export class DiffHunkWidget implements IOverlayWidget {
 
 	private static _idPool = 0;
 	private readonly _id: string = `diff-change-widget-${DiffHunkWidget._idPool++}`;
@@ -769,7 +770,7 @@ class DiffHunkWidget implements IOverlayWidget {
 
 
 	constructor(
-		readonly entry: IModifiedFileEntry,
+		readonly entry: IModifiedTextFileEntry,
 		private readonly _change: DetailedLineRangeMapping,
 		private readonly _versionId: number,
 		private readonly _editor: ICodeEditor,
@@ -885,7 +886,7 @@ class AccessibleDiffViewContainer implements IOverlayWidget {
 
 class AccessibleDiffViewerModel implements IAccessibleDiffViewerModel {
 	constructor(
-		private readonly entry: IModifiedFileEntry,
+		private readonly entry: IModifiedTextFileEntry,
 		private readonly _editor: ICodeEditor,
 		@IModelService private readonly _modelService: IModelService,
 	) { }
