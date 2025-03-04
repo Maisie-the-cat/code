@@ -2,34 +2,8 @@
 <!DOCTYPE html>
 <html>
 	<head>
-		<script>
-			performance.mark('code/didStartRenderer');
-		</script>
 		<meta charset="utf-8" />
-
-		<!-- Mobile tweaks -->
-		<meta name="mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-capable" content="yes" />
-		<meta name="apple-mobile-web-app-title" content="Code">
-		<link rel="apple-touch-icon" href="{{WORKBENCH_WEB_BASE_URL}}/resources/server/code-192.png" />
-
-		<!-- Disable pinch zooming -->
-		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
-
-		<!-- Workbench Configuration -->
-		<meta id="vscode-workbench-web-configuration" data-settings="{{WORKBENCH_WEB_CONFIGURATION}}">
-
-		<!-- Workbench Auth Session -->
-		<meta id="vscode-workbench-auth-session" data-settings="{{WORKBENCH_AUTH_SESSION}}">
-
-		<!-- Builtin Extensions (running out of sources) -->
-		<meta id="vscode-workbench-builtin-extensions" data-settings="{{WORKBENCH_BUILTIN_EXTENSIONS}}">
-
-		<!-- Workbench Icon/Manifest/CSS -->
-		<link rel="icon" href="{{WORKBENCH_WEB_BASE_URL}}/resources/server/favicon.ico" type="image/x-icon" />
-		<link rel="manifest" href="{{WORKBENCH_WEB_BASE_URL}}/resources/server/manifest.json" crossorigin="use-credentials" />
-		<style id="vscode-css-modules" type="text/css" media="screen"></style>
-
+		<meta id="vscode-workbench-web-configuration" data-settings="{&quot;workspaceUri&quot;:{&quot;$mid&quot;:1,&quot;path&quot;:&quot;/default.code-workspace&quot;,&quot;scheme&quot;:&quot;tmp&quot;},&quot;productConfiguration&quot;:{&quot;enableTelemetry&quot;:false,&quot;extensionsGallery&quot;:{&quot;nlsBaseUrl&quot;:&quot;https://www.vscode-unpkg.net/_lp/&quot;,&quot;serviceUrl&quot;:&quot;https://marketplace.visualstudio.com/_apis/public/gallery&quot;,&quot;searchUrl&quot;:&quot;https://marketplace.visualstudio.com/_apis/public/gallery/searchrelevancy/extensionquery&quot;,&quot;servicePPEUrl&quot;:&quot;https://marketplace.vsallin.net/_apis/public/gallery&quot;,&quot;cacheUrl&quot;:&quot;https://vscode.blob.core.windows.net/gallery/index&quot;,&quot;itemUrl&quot;:&quot;https://marketplace.visualstudio.com/items&quot;,&quot;publisherUrl&quot;:&quot;https://marketplace.visualstudio.com/publishers&quot;,&quot;resourceUrlTemplate&quot;:&quot;https://{publisher}.vscode-unpkg.net/{publisher}/{name}/{version}/{path}&quot;,&quot;controlUrl&quot;:&quot;https://az764295.vo.msecnd.net/extensions/marketplace.json&quot;},&quot;configurationSync.store&quot;:{&quot;url&quot;:&quot;https://vscode-sync-insiders.trafficmanager.net/&quot;,&quot;stableUrl&quot;:&quot;https://vscode-sync.trafficmanager.net/&quot;,&quot;insidersUrl&quot;:&quot;https://vscode-sync-insiders.trafficmanager.net/&quot;,&quot;canSwitch&quot;:true,&quot;authenticationProviders&quot;:{&quot;github&quot;:{&quot;scopes&quot;:[&quot;user:email&quot;]},&quot;microsoft&quot;:{&quot;scopes&quot;:[&quot;openid&quot;,&quot;profile&quot;,&quot;email&quot;,&quot;offline_access&quot;]}}},&quot;enableSyncingProfiles&quot;:true,&quot;editSessions.store&quot;:{&quot;url&quot;:&quot;https://vscode-sync.trafficmanager.net/&quot;,&quot;authenticationProviders&quot;:{&quot;microsoft&quot;:{&quot;scopes&quot;:[&quot;openid&quot;,&quot;profile&quot;,&quot;email&quot;,&quot;offline_access&quot;]},&quot;github&quot;:{&quot;scopes&quot;:[&quot;user:email&quot;]}}},&quot;linkProtectionTrustedDomains&quot;:[&quot;https://*.visualstudio.com&quot;,&quot;https://*.microsoft.com&quot;,&quot;https://aka.ms&quot;,&quot;https://*.gallerycdn.vsassets.io&quot;,&quot;https://*.github.com&quot;,&quot;https://login.microsoftonline.com&quot;,&quot;https://*.vscode.dev&quot;,&quot;https://*.github.dev&quot;,&quot;https://gh.io&quot;],&quot;trustedExtensionAuthAccess&quot;:[&quot;vscode.git&quot;,&quot;vscode.github&quot;,&quot;ms-vscode.remote-repositories&quot;,&quot;github.remotehub&quot;,&quot;ms-vscode.azure-repos&quot;,&quot;ms-vscode.remote-server&quot;,&quot;github.vscode-pull-request-github&quot;,&quot;github.codespaces&quot;,&quot;ms-vsliveshare.vsliveshare&quot;,&quot;github.copilot&quot;,&quot;github.copilot-chat&quot;],&quot;webEndpointUrlTemplate&quot;:&quot;http://{{uuid}}.localhost:8080/static/sources&quot;,&quot;webviewContentExternalBaseUrlTemplate&quot;:&quot;http://{{uuid}}.localhost:8080/static/sources/out/vs/workbench/contrib/webview/browser/pre/&quot;}}">
 	</head>
 
 	<body aria-label="">
@@ -37,31 +11,7 @@
 
 	<!-- Startup (do not modify order of script tags!) -->
 	<script>
-		const baseUrl = new URL('{{WORKBENCH_WEB_BASE_URL}}', window.location.origin).toString();
-		globalThis._VSCODE_FILE_ROOT = baseUrl + '/out/';
+		globalThis._VSCODE_FILE_ROOT = 'http://localhost:3000/out/';
 	</script>
-	<script>
-		const sheet = document.getElementById('vscode-css-modules').sheet;
-		globalThis._VSCODE_CSS_LOAD = function (url) {
-			sheet.insertRule(`@import url(${url});`);
-		};
-
-		const importMap = { imports: {} };
-		const cssModules = JSON.parse('{{WORKBENCH_DEV_CSS_MODULES}}');
-		for (const cssModule of cssModules) {
-			const cssUrl = new URL(cssModule, globalThis._VSCODE_FILE_ROOT).href;
-			const jsSrc = `globalThis._VSCODE_CSS_LOAD('${cssUrl}');\n`;
-			const blob = new Blob([jsSrc], { type: 'application/javascript' });
-			importMap.imports[cssUrl] = URL.createObjectURL(blob);
-		}
-		const importMapElement = document.createElement('script');
-		importMapElement.type = 'importmap';
-		importMapElement.setAttribute('nonce', '1nline-m4p')
-		importMapElement.textContent = JSON.stringify(importMap, undefined, 2);
-		document.head.appendChild(importMapElement);
-	</script>
-	<script>
-		performance.mark('code/willLoadWorkbenchMain');
-	</script>
-	<script type="module" src="{{WORKBENCH_WEB_BASE_URL}}/out/vs/code/browser/workbench/workbench.js"></script>
+	<script type="module" src="./workbench.ts"></script>
 </html>
