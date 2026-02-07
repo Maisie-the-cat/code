@@ -1,0 +1,27 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+.part.chatsessions {
+	display: flex;
+	flex-direction: column;
+}
+
+.chat-sessions-content {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.chat-sessions-new-button-container {
+	padding: 8px;
+	flex-shrink: 0;
+}
+
+.chat-sessions-control-container {
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	position: relative;
+}
