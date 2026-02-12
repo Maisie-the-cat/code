@@ -1,6 +1,6 @@
 # AI Customization Editor – Design Document
 
-This document outlines how to build a custom editor for AI customization artifacts (`.prompt.md`, `.agent.md`, `.instructions.md`, `SKILL.md`) in VS Code, informed by existing editor patterns and external UX inspirations.
+This document describes the current AI customization experience in this branch: a form-based editor for AI customization files plus management and tree views that surface items across worktree, user, and extension storage.
 
 ---
 
@@ -81,34 +81,48 @@ editorResolverService.registerEditor(
 
 ---
 
-## Proposed Architecture
+## Current Architecture
 
-### File Structure
+### File Structure (Agentic)
 
 ```
-src/vs/workbench/contrib/chat/browser/aiCustomizationEditor/
-├── aiCustomizationEditor.contribution.ts   # Registration, commands
-├── aiCustomizationEditorInput.ts           # EditorInput implementation
-├── aiCustomizationEditorPane.ts            # EditorPane (main shell)
-├── formView/
-│   ├── formViewPane.ts                     # Form-based editing
-│   ├── fieldRenderers.ts                   # Per-field renderers
-│   └── validationService.ts                # Schema validation
-├── sourceView/
-│   └── sourceViewPane.ts                   # Raw markdown view
-├── previewView/
-│   └── previewPane.ts                      # Live run/preview
-├── graphView/                              # Optional graph mode
-│   └── graphPane.ts
+src/vs/agentic/contrib/aiCustomizationEditor/browser/
+├── aiCustomizationEditor.contribution.ts   # Editor registration and serializer
+├── aiCustomizationEditor.ts                # IDs + layout constants
+├── fields/
+│   └── fieldRenderers.ts                   # Field renderers + section renderer
+├── input/
+│   └── aiCustomizationEditorInput.ts       # EditorInput + model
+├── pane/
+│   └── aiCustomizationEditorPane.ts        # SplitView editor + TOC
 └── media/
     └── aiCustomizationEditor.css
+
+src/vs/agentic/contrib/aiCustomizationManagement/browser/
+├── aiCustomizationManagement.contribution.ts   # Commands + context menus
+├── aiCustomizationManagement.ts                # IDs + context keys
+├── aiCustomizationManagementEditor.ts          # SplitView list/editor
+├── aiCustomizationManagementEditorInput.ts     # Singleton input
+├── aiCustomizationListWidget.ts                # Search + grouped list
+├── customizationCreatorService.ts              # AI-guided creation flow
+├── mcpListWidget.ts                            # MCP servers section
+└── media/
+    └── aiCustomizationManagement.css
+
+src/vs/agentic/contrib/aiCustomizationTreeView/browser/
+├── aiCustomizationTreeView.contribution.ts     # View + actions
+├── aiCustomizationTreeView.ts                  # IDs + menu IDs
+├── aiCustomizationTreeViewViews.ts             # Tree data source + view
+├── aiCustomizationTreeViewIcons.ts             # Icons
+└── media/
+    └── aiCustomizationTreeView.css
 ```
 
 ---
 
-## Three Design Options
+## Implemented Experience
 
-### Option 1: Form + Live Preview (GPT-Builder style)
+### Form-Based Editor (Current)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -140,191 +154,48 @@ src/vs/workbench/contrib/chat/browser/aiCustomizationEditor/
 └─────────────────────────────┴───────────────────────────────────┘
 ```
 
-**Implementation approach**:
-- Extend `EditorPane` with native DOM (like Settings Editor)
-- Use `SplitView` with form pane + preview pane
-- Form fields map to frontmatter schema; use `IPromptsService` parser
-- Preview panel embeds a mini chat widget; reuses `IChatService`
-- Dirty state tracks form changes; save writes frontmatter + body
+**Implementation notes**:
+- `EditorPane` renders a header + `SplitView` with TOC on the left and fields on the right.
+- Field renderers cover text, multiline, array, checkbox, and readonly values.
+- TOC sections and field definitions are driven by `PromptsType` (agents/skills/instructions/prompts).
+- Save/Revert buttons are wired to the editor model, with dirty state tracked in the input/model.
 
 ---
 
-### Option 2: Form + Graph Mode (LangGraph-inspired)
+### Management Editor (Current)
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  [Icon] My Skill           [Form] [Graph] [Source]    [Run ▶]  │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌─────────┐      ┌─────────┐      ┌─────────┐                 │
-│  │  Start  │─────▶│ Search  │─────▶│ Respond │                 │
-│  └─────────┘      │  Tool   │      └─────────┘                 │
-│                   └─────────┘                                   │
-│                         │                                       │
-│                         ▼                                       │
-│                   ┌─────────┐                                   │
-│                   │  Code   │                                   │
-│                   │  Tool   │                                   │
-│                   └─────────┘                                   │
-│                                                                 │
-│  ─────────────────────────────────────────────────────────────  │
-│  Properties: Search Tool                                        │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │ Name: [web_search        ]                                 │ │
-│  │ Description: [Searches the web for information]            │ │
-│  └────────────────────────────────────────────────────────────┘ │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
+- A singleton editor surfaces Agents, Skills, Instructions, Prompts, Hooks, MCP Servers, and Models.
+- Prompts-based sections use a grouped list (Worktree/User/Extensions) with search, context menus, and an embedded editor.
+- Embedded editor uses a full `CodeEditorWidget` and auto-commits worktree files on exit (agent session workflow).
+- Creation supports manual or AI-guided flows; AI-guided creation opens a new chat with hidden system instructions.
 
-**Implementation approach**:
-- Add tabs: Form | Graph | Source
-- Graph view uses a lightweight canvas (could be webview or native SVG)
-- Nodes represent frontmatter sections (tools, routes, commands)
-- Edges define execution order; edits round-trip to frontmatter
-- Property drawer appears when selecting a node
-- "Probe" button per node runs just that step
+### Tree View (Current)
+
+- Unified sidebar tree with Type -> Storage -> File hierarchy.
+- Auto-expands categories to reveal storage groups.
+- Context menus provide Open, Open as Text, and Run Prompt.
 
 ---
 
-### Option 3: Template Gallery + Inline Widgets (Apps-SDK style)
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  🔍 Search templates...                    [Filter ▾] [New ▾]   │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐             │
-│  │ Code Review │  │ Doc Writer  │  │ Test Agent  │             │
-│  │   Agent     │  │   Agent     │  │             │             │
-│  │             │  │             │  │             │             │
-│  │ [Duplicate] │  │ [Duplicate] │  │ [Duplicate] │             │
-│  └─────────────┘  └─────────────┘  └─────────────┘             │
-│                                                                 │
-│  ──────────────────────────────────────────────────────────────│
-│                                                                 │
-│  ┌─ Overview ──────────────────────────────────────────────┬─┐ │
-│  │ Name: [Code Review Agent]                               │▾│ │
-│  │ Description: Reviews code for best practices            │ │ │
-│  └─────────────────────────────────────────────────────────┴─┘ │
-│                                                                 │
-│  ┌─ Instructions ──────────────────────────────────────────┬─┐ │
-│  │ You are a code review assistant...                      │▾│ │
-│  │                                        [Try it ▶]       │ │ │
-│  └─────────────────────────────────────────────────────────┴─┘ │
-│                                                                 │
-│  ┌─ Docs ──────────────────────────────────────────────────┬─┐ │
-│  │ 💡 Tip: Use @workspace to reference project files       │ │ │
-│  └─────────────────────────────────────────────────────────┴─┘ │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-**Implementation approach**:
-- Entry point: searchable gallery (quick pick or embedded grid)
-- Templates loaded from extension-contributed prompts + built-in examples
-- Editor body: collapsible card stack (like extension editor features tab)
-- Per-card "Try it" button runs inline and shows result below
-- Docs rail with contextual tips interpolated per card
-- Webview-based for rich card rendering; postMessage for actions
-
----
-
-## Common Infrastructure
+## Editor Infrastructure (Current)
 
 ### AICustomizationEditorInput
 
 ```typescript
-class AICustomizationEditorInput extends EditorInput {
-    static readonly ID = 'workbench.editors.aiCustomizationEditor';
-
-    constructor(
-        readonly resource: URI,
-        @IPromptsService private readonly promptsService: IPromptsService,
-    ) { super(); }
-
-    get typeId(): string { return AICustomizationEditorInput.ID; }
-    get editorId(): string { return 'aiCustomization.editor'; }
-
-    override getName(): string {
-        return basename(this.resource);
-    }
-
-    override isDirty(): boolean {
-        return this._dirty;
-    }
-
-    async resolve(): Promise<AICustomizationModel> {
-        const parsed = await this.promptsService.parsePromptFile(this.resource);
-        return new AICustomizationModel(this.resource, parsed);
-    }
-}
+The editor model reads file content via `IFileService`, parses with `PromptFileParser`, and exposes helper getters for name, description, model, tools, applyTo, and body.
 ```
 
 ### AICustomizationEditorPane
 
 ```typescript
-class AICustomizationEditorPane extends EditorPane {
-    static readonly ID = 'workbench.editor.aiCustomizationEditor';
-
-    private splitView: SplitView;
-    private formPane: FormViewPane;
-    private previewPane: PreviewPane;
-
-    protected createEditor(parent: HTMLElement): void {
-        this.splitView = new SplitView(parent, { orientation: Orientation.HORIZONTAL });
-        this.formPane = this._register(this.instantiationService.createInstance(FormViewPane));
-        this.previewPane = this._register(this.instantiationService.createInstance(PreviewPane));
-
-        this.splitView.addView(this.formPane, Sizing.Distribute);
-        this.splitView.addView(this.previewPane, Sizing.Distribute);
-    }
-
-    async setInput(input: AICustomizationEditorInput, ...): Promise<void> {
-        await super.setInput(input, ...);
-        const model = await input.resolve();
-        this.formPane.setModel(model);
-        this.previewPane.setModel(model);
-    }
-}
+The editor pane renders a header with Save/Revert buttons, then a `SplitView` with TOC and fields. TOC entries and section layout vary by prompt type.
 ```
 
-### Registration
+### Registration (Current)
 
 ```typescript
 // aiCustomizationEditor.contribution.ts
-class AICustomizationEditorContribution extends Disposable {
-    constructor(
-        @IEditorResolverService editorResolverService: IEditorResolverService,
-        @IInstantiationService instantiationService: IInstantiationService,
-    ) {
-        super();
-
-        const patterns = ['*.prompt.md', '*.agent.md', '*.instructions.md', '**/SKILL.md'];
-        for (const pattern of patterns) {
-            this._register(editorResolverService.registerEditor(
-                pattern,
-                {
-                    id: 'aiCustomization.editor',
-                    label: localize('aiCustomizationEditor', 'AI Customization Editor'),
-                    priority: RegisteredEditorPriority.default,
-                },
-                { singlePerResource: true },
-                {
-                    createEditorInput: ({ resource }) => ({
-                        editor: instantiationService.createInstance(AICustomizationEditorInput, resource),
-                    }),
-                }
-            ));
-        }
-    }
-}
-
-// Register pane
-Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
-    EditorPaneDescriptor.create(AICustomizationEditorPane, AICustomizationEditorPane.ID, 'AI Customization'),
-    [new SyncDescriptor(AICustomizationEditorInput)]
-);
+The AI Customization Editor is registered as an optional editor for AI customization files (`.prompt.md`, `.agent.md`, `.instructions.md`, `SKILL.md`) and is only available when `ChatContextKeys.enabled` is true.
 ```
 
 ---
@@ -334,67 +205,33 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 All commands and UI must respect `ChatContextKeys.enabled`:
 
 ```typescript
-// Hide editor registration when AI disabled
-registerEditor: condition = ContextKeyExpr.equals(ChatContextKeys.enabled.key, true)
-
-// Toolbar actions
-MenuRegistry.appendMenuItem(MenuId.EditorTitle, {
-    command: { id: 'aiCustomization.runPrompt', title: 'Run' },
-    when: ContextKeyExpr.and(
-        ContextKeyExpr.equals('activeEditor', 'aiCustomization.editor'),
-        ChatContextKeys.enabled
-    ),
-});
+All entry points (editor resolver, view contributions, commands) respect `ChatContextKeys.enabled`.
 ```
 
 ---
 
-## Data Flow
+## Data Flow (Editor)
 
 ```
 ┌──────────────┐    parse     ┌───────────────┐    render    ┌────────────┐
 │ .agent.md    │ ──────────▶  │ Parsed Model  │ ──────────▶  │ Form UI    │
 │ (file)       │              │ (frontmatter  │              │            │
 └──────────────┘              │  + body AST)  │              └────────────┘
-       ▲                      └───────────────┘                    │
-       │                             │                             │
-       │    serialize                │ validate                    │ user edit
-       │                             ▼                             │
-       │                      ┌───────────────┐                    │
-       └───────────────────── │ Working Model │ ◀──────────────────┘
-                              └───────────────┘
-                                     │
-                                     │ onDidChangeModel
-                                     ▼
-                              ┌───────────────┐
-                              │ Preview Pane  │
-                              └───────────────┘
+    ▲                      └───────────────┘                    │
+    │                             │                             │
+    │    serialize                │ onDidChangeDirty            │ user edit
+    │                             ▼                             │
+    │                      ┌───────────────┐                    │
+    └───────────────────── │ Editor Input  │ ◀──────────────────┘
+                  └───────────────┘
 ```
 
 ---
 
-## Validation
+## Validation and Gaps
 
-| Field | Validation |
-|-------|------------|
-| `name` | Required, unique within scope |
-| `model` | Must match available language model IDs |
-| `tools` | Must be registered tool IDs |
-| `instructions` | Non-empty for agents |
-
-Validation surfaces inline (like Settings) with severity chips and blocks save on errors.
-
----
-
-## Next Steps
-
-1. **Choose primary design**: Recommend Option 1 (Form + Preview) for v1 simplicity
-2. **Scaffold files**: `aiCustomizationEditor.contribution.ts`, input, pane
-3. **Build FormViewPane**: Map frontmatter schema to field renderers
-4. **Wire IPromptsService**: Parse/serialize round-trip
-5. **Add preview**: Embed mini chat widget for run/test
-6. **Gate everything**: Ensure `ChatContextKeys.enabled` hides when AI disabled
-7. **Test**: Unit tests for parser; integration tests for open/edit/save cycle
+- The editor currently updates only body content on field changes; full frontmatter serialization is still a gap.
+- Inline validation and schema-based constraints are not implemented yet.
 
 ---
 
@@ -404,5 +241,7 @@ Validation surfaces inline (like Settings) with severity chips and blocks save o
 - [Keybindings Editor](../src/vs/workbench/contrib/preferences/browser/keybindingsEditor.ts)
 - [Webview Editor](../src/vs/workbench/contrib/webviewPanel/browser/webviewEditorInput.ts)
 - [Custom Editor Registration](../src/vs/workbench/services/editor/browser/editorResolverService.ts)
-- [AI Customization View](../src/vs/workbench/contrib/chat/browser/aiCustomization/)
+- [AI Customization Editor (agentic)](../src/vs/agentic/contrib/aiCustomizationEditor/browser/)
+- [AI Customization Management (agentic)](../src/vs/agentic/contrib/aiCustomizationManagement/browser/)
+- [AI Customization Tree View (agentic)](../src/vs/agentic/contrib/aiCustomizationTreeView/browser/)
 - [IPromptsService](../src/vs/workbench/contrib/chat/common/promptSyntax/service/promptsService.ts)
