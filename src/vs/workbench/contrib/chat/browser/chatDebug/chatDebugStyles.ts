@@ -496,11 +496,69 @@ export const chatDebugStyles = `
 	padding: 12px;
 	margin: 0;
 	overflow-x: auto;
-	font-family: var(--vscode-editor-font-family, monospace);
+	font-family: var(--vscode-chat-font-family, monospace);
 	font-size: 12px;
 	white-space: pre;
 	user-select: text;
 	-webkit-user-select: text;
 	cursor: text;
+}
+
+/* ---- File List Content ---- */
+.chat-debug-file-list {
+	padding: 8px 12px;
+	overflow-y: auto;
+	font-size: 12px;
+	user-select: text;
+	-webkit-user-select: text;
+}
+.chat-debug-file-list-title {
+	font-weight: 600;
+	margin-bottom: 2px;
+}
+.chat-debug-file-list-summary {
+	color: var(--vscode-descriptionForeground);
+	margin-bottom: 8px;
+}
+.chat-debug-file-list-section {
+	margin-bottom: 8px;
+}
+.chat-debug-file-list-section-title {
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+.chat-debug-file-list-row {
+	display: flex;
+	align-items: center;
+	padding: 2px 0;
+	gap: 4px;
+}
+.chat-debug-file-list-icon {
+	flex-shrink: 0;
+	width: 16px;
+	text-align: center;
+}
+.chat-debug-file-link {
+	color: var(--vscode-textLink-foreground);
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.chat-debug-file-link:hover {
+	text-decoration: underline;
+	color: var(--vscode-textLink-activeForeground);
+}
+.chat-debug-file-list-badge {
+	color: var(--vscode-descriptionForeground);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+.chat-debug-file-list-detail {
+	color: var(--vscode-descriptionForeground);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 `;
