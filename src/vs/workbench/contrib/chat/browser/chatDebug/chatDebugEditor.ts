@@ -137,11 +137,19 @@ export class ChatDebugEditor extends EditorPane {
 			}
 		}));
 
-		// When a request is submitted, the session title may update
-		this._register(this.chatService.onDidSubmitRequest(() => {
-			if (this.viewState === ViewState.Home) {
-				this.renderHomeContent();
-			}
+		// When a model's title changes, refresh the view to show the updated title
+		this._register(this.chatService.onDidCreateModel(model => {
+			this._register(model.onDidChange(e => {
+				if (e.kind === 'setCustomTitle') {
+					if (this.viewState === ViewState.Home) {
+						this.renderHomeContent();
+					} else if (this.viewState === ViewState.Overview || this.viewState === ViewState.Logs || this.viewState === ViewState.SubagentChart) {
+						this.updateOverviewBreadcrumb();
+						this.updateLogsBreadcrumb();
+						this.updateSubagentChartBreadcrumb();
+					}
+				}
+			}));
 		}));
 
 		this.showView(ViewState.Home);
@@ -758,6 +766,7 @@ export class ChatDebugEditor extends EditorPane {
 		this.detailContainer.appendChild(header);
 
 		const pre = document.createElement('pre');
+		pre.tabIndex = 0;
 		if (resolved) {
 			this.currentDetailText = resolved;
 		} else {
@@ -877,7 +886,12 @@ export class ChatDebugEditor extends EditorPane {
 		this.subagentChartContent.textContent = '';
 		this.updateSubagentChartBreadcrumb();
 
+		console.log('[chatDebug][renderSubagentChart] currentSessionId:', this.currentSessionId);
 		const events = this.chatDebugService.getEvents(this.currentSessionId);
+		console.log('[chatDebug][renderSubagentChart] Events from debug service:', events.length);
+		const kindCounts: Record<string, number> = {};
+		for (const e of events) { kindCounts[e.kind] = (kindCounts[e.kind] || 0) + 1; }
+		console.log('[chatDebug][renderSubagentChart] Event kinds breakdown:', kindCounts);
 		const mermaidCode = generateSubagentFlowchart(events);
 
 		// Title
