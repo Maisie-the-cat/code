@@ -7,7 +7,6 @@ import * as dom from '../../../../base/browser/dom.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
-import { renderIcon } from '../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { localize } from '../../../../nls.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 
@@ -65,7 +64,7 @@ export class WorkspacePickerCallout extends Disposable {
 		this._container?.remove();
 
 		const callout = dom.append(container, dom.$('.workspace-picker-callout'));
-		callout.style.display = 'none'; // Start hidden, shown on dropdown open
+		callout.style.display = 'none'; // Start hidden, shown when dropdown opens
 		this._container = callout;
 		this._renderDisposables.add({ dispose: () => callout.remove() });
 
@@ -85,7 +84,7 @@ export class WorkspacePickerCallout extends Disposable {
 		const dismissButton = dom.append(headerBar, dom.$('button.workspace-picker-callout-dismiss'));
 		dismissButton.title = localize('dismiss', "Dismiss");
 		dismissButton.setAttribute('aria-label', localize('dismiss', "Dismiss"));
-		dismissButton.appendChild(renderIcon(Codicon.check));
+		dismissButton.appendChild(dom.$(`.codicon.codicon-${Codicon.check.id}`));
 		this._renderDisposables.add(dom.addDisposableListener(dismissButton, dom.EventType.CLICK, (e) => {
 			dom.EventHelper.stop(e, true);
 			this._dismiss();
@@ -94,7 +93,7 @@ export class WorkspacePickerCallout extends Disposable {
 		const snoozeButton = dom.append(headerBar, dom.$('button.workspace-picker-callout-snooze'));
 		snoozeButton.title = localize('snoozeTutorials', "Snooze tutorials for 24 hours");
 		snoozeButton.setAttribute('aria-label', localize('snoozeTutorials', "Snooze tutorials for 24 hours"));
-		snoozeButton.appendChild(renderIcon(Codicon.bellSlash));
+		snoozeButton.appendChild(dom.$(`.codicon.codicon-${Codicon.bellSlash.id}`));
 		this._renderDisposables.add(dom.addDisposableListener(snoozeButton, dom.EventType.CLICK, (e) => {
 			dom.EventHelper.stop(e, true);
 			this._snooze();
@@ -103,17 +102,9 @@ export class WorkspacePickerCallout extends Disposable {
 		// Body
 		const body = dom.append(callout, dom.$('.workspace-picker-callout-body'));
 
-		// Description lines
+		// Description paragraph
 		const desc = dom.append(body, dom.$('.workspace-picker-callout-description'));
-		const line1 = dom.append(desc, dom.$('.workspace-picker-callout-line'));
-		const folder = dom.append(line1, dom.$('span.workspace-picker-callout-icon'));
-		folder.appendChild(renderIcon(Codicon.folderOpened));
-		dom.append(line1, document.createTextNode(localize('calloutFolder', "Open a local folder you've already cloned")));
-
-		const line2 = dom.append(desc, dom.$('.workspace-picker-callout-line'));
-		const repo = dom.append(line2, dom.$('span.workspace-picker-callout-icon'));
-		repo.appendChild(renderIcon(Codicon.repo));
-		dom.append(line2, document.createTextNode(localize('calloutRepo', "Or pick a GitHub repo to edit without cloning")));
+		desc.textContent = localize('calloutDescription', "Open a local folder you've already cloned, or pick a GitHub repo to edit without cloning.");
 
 		// Expandable FAQ
 		const faq = dom.append(body, dom.$('.workspace-picker-callout-faq'));
